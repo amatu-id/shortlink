@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<script src="/amatu.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shortlink</title>
+<meta name="theme-color" content="#f4f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<style>
+:root{color-scheme:light dark;--bg:#f4f4f7;--card:#fff;--fg:#17171c;--mut:#6c6c78;--line:#e4e4ea;--soft:#f0f0f4;--acc:#4338ca;--acc-fg:#fff;--ok:#0f8a5f;--ok-bg:#e3f6ee;--bad:#c92a2a;--tag:#eeedfb;--tag-fg:#4338ca;--sh:0 1px 2px rgba(20,20,40,.05),0 8px 24px rgba(20,20,40,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#111114;--card:#1b1b20;--fg:#f2f2f5;--mut:#9a9aa6;--line:#2d2d34;--soft:#26262c;--acc:#8b86f5;--acc-fg:#12121a;--ok:#4ed8a2;--ok-bg:#12352a;--bad:#ff8080;--tag:#2a2950;--tag-fg:#b5b2ff;--sh:none}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 20px 40px}
+header{display:flex;align-items:baseline;gap:10px;margin:0 0 16px}
+h1{font-size:22px;letter-spacing:-.02em;margin:0}
+header p{margin:0;color:var(--mut);font-size:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--sh);min-width:0}
+.card+.card{margin-top:16px}
+h2{font-size:14px;font-weight:650;margin:0 0 10px}
+.go{display:flex;gap:8px}
+.go input{flex:1;min-width:0;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:0 14px;font-size:16px;outline:none}
+.go input:focus,.field input:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 20%,transparent)}
+.btn{height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-fg);font-weight:650;white-space:nowrap}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec{height:38px;padding:0 13px;background:var(--soft);color:var(--fg);font-weight:550;font-size:14px}
+.err{color:var(--bad);font-size:14px;margin:8px 2px 0}
+.bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:10px;font-size:13.5px;color:var(--mut)}
+.bar label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.bar details{flex:1 1 100%}
+.bar summary{cursor:pointer;width:max-content}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{height:30px;padding:0 11px;border-radius:15px;border:1px solid var(--line);background:none;font-size:13px;color:var(--mut)}
+.chip[aria-pressed=true]{background:var(--tag);color:var(--tag-fg);border-color:transparent;font-weight:600}
+.sum{font-size:13.5px;color:var(--mut);margin:0 2px 10px;overflow-wrap:anywhere}
+.sum b{color:var(--ok);font-weight:650}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:12px;padding:7px 7px 7px 4px;transition:background .15s,border-color .15s;min-width:0}
+.row.best{border-color:color-mix(in srgb,var(--acc) 55%,var(--line))}
+.row.done{background:var(--ok-bg);border-color:var(--ok)}
+.link{flex:1;min-width:0;display:block;padding:3px 9px;text-decoration:none;color:inherit;border-radius:8px;cursor:copy}
+.link .u{display:block;font:650 19px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.01em;overflow-wrap:anywhere}
+.link .n{display:block;font-size:12.5px;color:var(--mut);margin-top:1px}
+.row.done .n{color:var(--ok);font-weight:600}
+.tag{display:inline-block;background:var(--tag);color:var(--tag-fg);font-size:11.5px;font-weight:650;border-radius:6px;padding:0 6px;margin-right:6px}
+.ic{width:38px;height:38px;flex:none;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--mut);text-decoration:none}
+.ic:hover,.chip:hover,.btn.sec:hover{background:var(--soft);color:var(--fg)}
+.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ghost{height:60px;border-radius:12px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.fail{font-size:13px;color:var(--mut);margin:10px 2px 0}
+.fail button{border:0;background:none;color:var(--acc);padding:0;font-weight:600}
+.empty{color:var(--mut);font-size:14px;margin:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:10px}
+.seg button{height:32px;border:0;border-radius:8px;background:none;font-size:14px;font-weight:550;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.field{display:block;font-size:13px;color:var(--mut);margin-bottom:10px}
+.field input[type=text]{display:block;width:100%;height:40px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:0 11px;outline:none;color:var(--fg);font-size:14px}
+.pv{background:#fff;border:1px solid var(--line);border-radius:12px;min-height:220px;display:grid;place-items:center;padding:12px;overflow:hidden;color:#6c6c78;font-size:14px;text-align:center}
+.pv svg{display:block;width:100%;height:auto;max-height:320px}
+.opts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:10px 0;font-size:13.5px;color:var(--mut)}
+.opts label{display:inline-flex;align-items:center;gap:6px}
+.opts input[type=color]{width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.opts select{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 6px;color:var(--fg);font-size:13px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.warn{font-size:13px;color:var(--bad);margin:8px 0 0}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.hd h2{margin:0}
+.hd button{border:0;background:none;font-size:13px;color:var(--mut)}
+.hi{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line);min-width:0}
+.hi:first-of-type{border-top:0}
+.hi .t{flex:1;min-width:0}
+.hi .s{display:block;width:max-content;max-width:100%;border:0;background:none;padding:0;font:600 14.5px ui-monospace,SFMono-Regular,Menlo,monospace;cursor:copy;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hi .l{display:block;width:100%;text-align:left;border:0;background:none;padding:0;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi .ic{width:32px;height:32px}.hi .ic svg{width:17px;height:17px}
+#toast{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);background:#17171c;color:#fff;font-size:14px;font-weight:550;padding:9px 16px;border-radius:22px;opacity:0;transition:.18s;pointer-events:none;z-index:9;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{padding:16px 12px 32px}header{flex-direction:column;gap:0}.link .u{font-size:17px}}
+@media (max-width:440px){.btn{padding:0 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Shortlink</h1><p>Tempel link panjang, klik hasilnya untuk menyalin.</p></header>
+  <div class="grid">
+    <main>
+      <section class="card">
+        <form class="go" id="form">
+          <input id="url" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tempel link di sini" aria-label="Link panjang" autofocus>
+          <button class="btn" id="go">Perpendek</button>
+        </form>
+        <p class="err" id="err" hidden></p>
+        <div class="bar">
+          <label><input type="checkbox" id="scheme"> Salin dengan https://</label>
+          <details><summary>Pilih layanan</summary><div class="chips" id="chips"></div></details>
+        </div>
+      </section>
+      <section class="card" id="result" hidden>
+        <p class="sum" id="sum"></p>
+        <div class="rows" id="rows"></div>
+        <p class="fail" id="fail" hidden></p>
+      </section>
+      <section class="card" id="histCard" hidden>
+        <div class="hd"><h2>Riwayat</h2><button type="button" id="clear">Hapus semua</button></div>
+        <div id="hist"></div>
+      </section>
+    </main>
+    <aside class="card" aria-label="Pembuat barcode">
+      <h2>Link ke barcode</h2>
+      <div class="seg" id="seg">
+        <button type="button" data-k="qr" aria-pressed="true">QR Code</button>
+        <button type="button" data-k="c128" aria-pressed="false">Barcode</button>
+      </div>
+      <label class="field">Link atau teks<input id="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></label>
+      <div class="pv" id="pv">Barcode tampil di sini</div>
+      <p class="warn" id="warn" hidden></p>
+      <div class="opts">
+        <label>Warna <input type="color" id="fg" value="#000000" aria-label="Warna barcode"></label>
+        <label>Latar <input type="color" id="bgc" value="#ffffff" aria-label="Warna latar"></label>
+        <label id="eclWrap">Ketahanan
+          <select id="ecl"><option value="L">Rendah</option><option value="M" selected>Sedang</option><option value="Q">Tinggi</option><option value="H">Maksimal</option></select>
+        </label>
+      </div>
+      <div class="acts">
+        <button class="btn sec" type="button" id="png">Unduh PNG</button>
+        <button class="btn sec" type="button" id="svg">Unduh SVG</button>
+        <button class="btn sec" type="button" id="cpimg">Salin gambar</button>
+      </div>
+    </aside>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="js/qrcode.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const SB = window.AMATU?.SB_URL || 'https://ieyqxmzztoxgpvwexbkj.supabase.co';
+const KEY = window.AMATU?.SB_KEY || 'sb_publishable_o-PQxhkJJ8FG4mHYTUqEBw_uXv9n-eG';
+const token = () => window.AMATU?.sess?.()?.t || '';
+const CHARS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rnd = n => { const a = crypto.getRandomValues(new Uint8Array(n)); return Array.from(a, x => CHARS[x % CHARS.length]).join(''); };
+const hostIs = (s, host) => { const m = String(s).trim().match(/^https?:\/\/([^\/\s]+)\/([A-Za-z0-9_-]+)$/); return m && m[1] === host ? `https://${m[1]}/${m[2]}` : ''; };
+const timed = () => AbortSignal.timeout(14000);
+
+async function viaEdge(s, url, alias) {
+  const p = new URLSearchParams({ s, url });
+  if (alias) p.set('alias', alias);
+  const r = await fetch(`${SB}/functions/v1/amatu-short?${p}`, { headers: { apikey: KEY, 'x-amatu': token() }, signal: timed() });
+  const j = await r.json().catch(() => ({}));
+  if (!j.short) throw new Error(j.error || 'Gagal');
+  return j.short;
+}
+// Try a very short random code, longer on a clash, then let the service pick.
+async function withAlias(lengths, make) {
+  let last;
+  for (const n of lengths) { try { return await make(rnd(n)); } catch (e) { last = e; if (e.name === 'TimeoutError' || /masuk/i.test(e.message)) throw e; } }
+  try { return await make(''); } catch (e) { throw last || e; }
+}
+const SERVICES = [
+  { id: 'spoo', host: 'spoo.me', note: 'Langsung ke tujuan', run: url => withAlias([2, 3, 4], async alias => {
+      const body = { long_url: url }; if (alias) body.alias = alias;
+      const r = await fetch('https://spoo.me/api/v1/shorten', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: timed() });
+      const j = await r.json().catch(() => ({}));
+      const s = hostIs(j.short_url, 'spoo.me'); if (!s) throw new Error(j.error || 'Gagal'); return s;
+    }) },
+  { id: 'vgd', host: 'v.gd', note: 'Menampilkan halaman pratinjau dulu', run: url => withAlias([5, 6], a => viaEdge('vgd', url, a)) },
+  { id: 'isgd', host: 'is.gd', note: 'Langsung ke tujuan', run: url => withAlias([5, 6], a => viaEdge('isgd', url, a)) },
+  { id: 'dagd', host: 'da.gd', note: 'Langsung ke tujuan', run: async url => {
+      const r = await fetch('https://da.gd/s?url=' + encodeURIComponent(url), { signal: timed() });
+      const s = hostIs(await r.text(), 'da.gd'); if (!s) throw new Error('Gagal'); return s;
+    } },
+  { id: 'clck', host: 'clck.ru', note: 'Lewat cek keamanan Yandex', run: async url => {
+      const r = await fetch('https://clck.ru/--?url=' + encodeURIComponent(url), { signal: timed() });
+      const s = hostIs(await r.text(), 'clck.ru'); if (!s) throw new Error('Gagal'); return s;
+    } },
+  { id: 'amatu', host: 'amatu-id.github.io', note: 'Link sendiri, tanpa pihak ketiga', run: async url => {
+      const r = await fetch(`${SB}/rest/v1/rpc/sl_create`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token(), p_url: url }), signal: timed() });
+      const j = await r.json().catch(() => ({}));
+      if (!j.code) throw new Error(j.error || 'Gagal');
+      return `https://amatu-id.github.io/${j.code}`;
+    } },
+  { id: 'tiny', host: 'tinyurl.com', note: 'Langsung ke tujuan', run: url => viaEdge('tinyurl', url) },
+];
+const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
+
+// ---------- saved state (localStorage; amatu.js syncs it per account)
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+let prefs = { scheme: false, off: [], ...jget('shortlink.prefs', {}) };
+let hist = jget('shortlink.hist', []);
+const saveP = () => localStorage.setItem('shortlink.prefs', JSON.stringify(prefs));
+const saveH = () => localStorage.setItem('shortlink.hist', JSON.stringify(hist.slice(0, 60)));
+
+// ---------- helpers
+const shown = s => prefs.scheme ? s : s.replace(/^https?:\/\//, '');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICON = {
+  qr: '<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM20.5 14v2.5M14 20.5h2.5M20 20.500h.5v-.5"/></svg>',
+  open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  del: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+};
+let toastT;
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700); }
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch {}
+  const a = document.createElement('textarea'); a.value = s; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok;
+}
+async function copyLink(s, row) {
+  const v = shown(s);
+  if (!await copyText(v)) return toast('Gagal menyalin, tekan lama pada link');
+  toast('Tersalin: ' + v);
+  if (row) {
+    row.classList.add('done');
+    const n = row.querySelector('.n'), old = n?.innerHTML;
+    if (n) n.textContent = 'Tersalin';
+    setTimeout(() => { row.classList.remove('done'); if (n && row.isConnected) n.innerHTML = old; }, 1400);
+  }
+}
+function normalize(raw) {
+  let s = raw.trim();
+  const m = s.match(/https?:\/\/[^\s<>"']+/i);
+  if (m) s = m[0];
+  else if (/\s/.test(s)) return null;
+  else if (/^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s)) return null;
+  else if (!/^[^\s.\/]+(\.[^\s.\/]+)+([\/?#]\S*)?$/.test(s)) return null;
+  else s = 'https://' + s;
+  try { const u = new URL(s); return u.hostname.includes('.') || u.hostname === 'localhost' ? u.href : null; } catch { return null; }
+}
+
+// ---------- shorten
+let run = 0, cur = null;
+function render() {
+  const box = $('result');
+  if (!cur) { box.hidden = true; return; }
+  box.hidden = false;
+  const list = cur.ids.filter(i => cur.links[i]).map(i => ({ id: i, s: cur.links[i] })).sort((a, b) => a.s.length - b.s.length);
+  const busy = cur.ids.filter(i => cur.state[i] === 'busy').length;
+  const best = list[0];
+  $('sum').innerHTML = best
+    ? `Dari <b style="color:inherit">${cur.url.length}</b> karakter jadi <b>${shown(best.s).length}</b> karakter`
+    : esc(busy ? 'Membuat link…' : 'Tidak ada layanan yang berhasil.');
+  $('rows').innerHTML = list.map((x, i) => {
+    const v = shown(x.s);
+    return `<div class="row${i ? '' : ' best'}" data-s="${esc(x.s)}">
+      <a class="link" href="${esc(x.s)}" title="Klik untuk menyalin"><span class="u">${esc(v)}</span><span class="n">${i ? '' : '<span class="tag">Terpendek</span>'}${v.length} karakter · ${esc(SVC[x.id].note)}</span></a>
+      <button class="ic" type="button" data-qr aria-label="Buat barcode untuk ${esc(v)}" title="Buat barcode">${ICON.qr}</button>
+      <a class="ic" href="${esc(x.s)}" target="_blank" rel="noopener" aria-label="Buka ${esc(v)}" title="Buka link">${ICON.open}</a>
+    </div>`;
+  }).join('') + (busy ? '<div class="ghost"></div>'.repeat(Math.min(busy, 3)) : '');
+  const bad = cur.ids.filter(i => cur.state[i] === 'fail');
+  $('fail').hidden = !bad.length || !!busy;
+  $('fail').innerHTML = bad.length ? `Tidak tersedia saat ini: ${bad.map(i => esc(SVC[i].host)).join(', ')}. <button type="button" id="retry">Coba lagi</button>` : '';
+  if (best && autoCode) setCode(best.s, true);
+}
+let autoCode = true;
+async function shorten(url, force) {
+  const me = ++run;
+  const ids = SERVICES.filter(s => !prefs.off.includes(s.id)).map(s => s.id);
+  if (!ids.length) { showErr('Pilih minimal satu layanan.'); return; }
+  const old = force ? null : hist.find(h => h.url === url);
+  cur = { url, ids, links: { ...(old?.links || {}) }, state: {} };
+  autoCode = true;
+  delete $('code').dataset.manual;
+  ids.forEach(i => { if (!cur.links[i]) cur.state[i] = 'busy'; });
+  $('go').disabled = true;
+  render();
+  await Promise.all(ids.filter(i => cur.state[i] === 'busy').map(async i => {
+    const c = cur;
+    try { c.links[i] = await SVC[i].run(url); c.state[i] = 'ok'; }
+    catch (e) { c.state[i] = 'fail'; console.warn(SVC[i].host, e.message); }
+    if (me === run) render();
+  }));
+  if (me !== run) return;
+  $('go').disabled = false;
+  if (Object.keys(cur.links).length) {
+    const prev = hist.find(h => h.url === url);
+    hist = [{ url, t: Date.now(), links: { ...(prev?.links || {}), ...cur.links } }, ...hist.filter(h => h !== prev)];
+    saveH(); renderHist();
+  }
+  render();
+}
+function retryFailed() {
+  const me = ++run, c = cur, bad = c.ids.filter(i => c.state[i] === 'fail');
+  bad.forEach(i => { c.state[i] = 'busy'; }); render();
+  Promise.all(bad.map(async i => {
+    try { c.links[i] = await SVC[i].run(c.url); c.state[i] = 'ok'; } catch { c.state[i] = 'fail'; }
+    if (me === run) render();
+  })).then(() => {
+    const h = hist.find(x => x.url === c.url);
+    if (h) { h.links = { ...h.links, ...c.links }; saveH(); } else if (Object.keys(c.links).length) { hist.unshift({ url: c.url, t: Date.now(), links: { ...c.links } }); saveH(); }
+    renderHist(); if (me === run) render();
+  });
+}
+const showErr = m => { $('err').textContent = m; $('err').hidden = !m; };
+function submit() {
+  const raw = $('url').value;
+  if (!raw.trim()) return showErr('Tempel link dulu.');
+  const u = normalize(raw);
+  if (!u) return showErr('Itu bukan link web. Contoh: https://contoh.com/halaman');
+  if (u.length > 4096) return showErr('Link terlalu panjang, maksimal 4.096 karakter.');
+  showErr(''); shorten(u);
+}
+$('form').addEventListener('submit', e => { e.preventDefault(); submit(); });
+$('url').addEventListener('paste', () => setTimeout(submit));
+$('rows').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  if (e.target.closest('[data-qr]')) { autoCode = false; setCode(row.dataset.s); toast('Barcode dibuat'); if (innerWidth <= 860) $('pv').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const a = e.target.closest('a.link');
+  if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); copyLink(row.dataset.s, row); }
+});
+$('fail').addEventListener('click', e => { if (e.target.id === 'retry') retryFailed(); });
+
+$('scheme').checked = prefs.scheme;
+$('scheme').addEventListener('change', e => { prefs.scheme = e.target.checked; saveP(); render(); renderHist(); });
+$('chips').innerHTML = SERVICES.map(s => `<button class="chip" type="button" data-id="${s.id}" aria-pressed="${!prefs.off.includes(s.id)}">${s.host}</button>`).join('');
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', on);
+  prefs.off = on ? prefs.off.filter(x => x !== b.dataset.id) : [...prefs.off, b.dataset.id];
+  saveP();
+});
+
+// ---------- history
+const shortest = h => Object.values(h.links).sort((a, b) => a.length - b.length)[0];
+function renderHist() {
+  $('histCard').hidden = !hist.length;
+  $('hist').innerHTML = hist.slice(0, 60).map((h, i) => {
+    const s = shortest(h) || '';
+    return `<div class="hi" data-i="${i}">
+      <div class="t"><button class="s" type="button" data-copy title="Klik untuk menyalin">${esc(shown(s))}</button><button class="l" type="button" data-show title="Lihat semua pilihan">${esc(h.url)}</button></div>
+      <button class="ic" type="button" data-qr aria-label="Buat barcode" title="Buat barcode">${ICON.qr}</button>
+      <button class="ic" type="button" data-del aria-label="Hapus dari riwayat" title="Hapus dari riwayat">${ICON.del}</button>
+    </div>`;
+  }).join('');
+}
+$('hist').addEventListener('click', e => {
+  const el = e.target.closest('.hi'); if (!el) return;
+  const h = hist[+el.dataset.i], s = shortest(h);
+  if (e.target.closest('[data-copy]')) copyLink(s);
+  else if (e.target.closest('[data-qr]')) { autoCode = false; setCode(s); toast('Barcode dibuat'); if (innerWidth <= 860) $('pv').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  else if (e.target.closest('[data-del]')) { hist.splice(+el.dataset.i, 1); saveH(); renderHist(); }
+  else if (e.target.closest('[data-show]')) { $('url').value = h.url; showErr(''); shorten(h.url); scrollTo({ top: 0, behavior: 'smooth' }); }
+});
+$('clear').addEventListener('click', () => { if (confirm('Hapus semua riwayat di perangkat dan akun ini? Link yang sudah dibuat tetap berfungsi.')) { hist = []; saveH(); renderHist(); } });
+
+// ---------- barcode
+const C128 = '11011001100 11001101100 11001100110 10010011000 10010001100 10001001100 10011001000 10011000100 10001100100 11001001000 11001000100 11000100100 10110011100 10011011100 10011001110 10111001100 10011101100 10011100110 11001110010 11001011100 11001001110 11011100100 11001110100 11101101110 11101001100 11100101100 11100100110 11101100100 11100110100 11100110010 11011011000 11011000110 11000110110 10100011000 10001011000 10001000110 10110001000 10001101000 10001100010 11010001000 11000101000 11000100010 10110111000 10110001110 10001101110 10111011000 10111000110 10001110110 11101110110 11010001110 11000101110 11011101000 11011100010 11011101110 11101011000 11101000110 11100010110 11101101000 11101100010 11100011010 11101111010 11001000010 11110001010 10100110000 10100001100 10010110000 10010000110 10000101100 10000100110 10110010000 10110000100 10011010000 10011000010 10000110100 10000110010 11000010010 11001010000 11110111010 11000010100 10001111010 10100111100 10010111100 10010011110 10111100100 10011110100 10011110010 11110100100 11110010100 11110010010 11011011110 11011110110 11110110110 10101111000 10100011110 10001011110 10111101000 10111100010 11110101000 11110100010 10111011110 10111101110 11101011110 11110101110 11010000100 11010010000 11010011100 1100011101011'.split(' ');
+function code128(text) {
+  const vals = [104];
+  for (const ch of text) { const c = ch.codePointAt(0); if (c < 32 || c > 126) return null; vals.push(c - 32); }
+  let sum = 104; for (let i = 1; i < vals.length; i++) sum += vals[i] * i;
+  vals.push(sum % 103, 106);
+  return vals.map(v => C128[v]).join('');
+}
+let kind = 'qr', model = null;
+// model: {w,h, rects:[[x,y,w,h]], label?} in module units
+function buildModel(text) {
+  if (kind === 'qr') {
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+    const q = qrcode(0, $('ecl').value);
+    q.addData(text, 'Byte'); q.make();
+    const n = q.getModuleCount(), rects = [], pad = 4;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      if (!q.isDark(r, c)) continue;
+      let w = 1; while (c + w < n && q.isDark(r, c + w)) w++;
+      rects.push([c + pad, r + pad, w, 1]); c += w - 1;
+    }
+    return { w: n + pad * 2, h: n + pad * 2, rects, n };
+  }
+  const bits = code128(text); if (!bits) return null;
+  const pad = 10, h = Math.max(40, Math.round(bits.length * .28)), rects = [];
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] !== '1') continue;
+    let w = 1; while (bits[i + w] === '1') w++;
+    rects.push([i + pad, 6, w, h]); i += w - 1;
+  }
+  return { w: bits.length + pad * 2, h: h + 12, rects, n: bits.length, text };
+}
+const pathOf = m => m.rects.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h-${w}z`).join('');
+function svgOf(m) {
+  const fg = $('fg').value, bg = $('bgc').value;
+  // Barcode text sits below the bars; room is added here so PNG and SVG match.
+  const fs = m.text ? Math.max(8, Math.min(m.w / Math.max(m.text.length, 12) * 1.25, m.h * .2)) : 0;
+  const H = m.h + (m.text ? fs * 1.5 : 0);
+  const label = m.text ? `<text x="${m.w / 2}" y="${m.h + fs}" text-anchor="middle" font-family="Menlo,Consolas,monospace" font-size="${fs}" fill="${fg}">${esc(m.text)}</text>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${m.w} ${H}" shape-rendering="crispEdges" width="${m.w}" height="${H}"><rect width="${m.w}" height="${H}" fill="${bg}"/><path fill="${fg}" d="${pathOf(m)}"/>${label}</svg>`;
+}
+function draw() {
+  const text = $('code').value.trim(), warn = $('warn');
+  warn.hidden = true; model = null;
+  $('eclWrap').hidden = kind !== 'qr';
+  ['png', 'svg', 'cpimg'].forEach(i => { $(i).disabled = true; });
+  if (!text) { $('pv').textContent = 'Barcode tampil di sini'; return; }
+  try { model = buildModel(text); } catch { model = null; }
+  if (!model) {
+    $('pv').textContent = kind === 'qr' ? 'Teks terlalu panjang untuk QR Code. Perpendek dulu linknya.' : 'Barcode hanya mendukung huruf, angka, dan simbol biasa.';
+    return;
+  }
+  $('pv').innerHTML = svgOf(model);
+  ['png', 'svg', 'cpimg'].forEach(i => { $(i).disabled = false; });
+  const lum = h => { const n = parseInt(h.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; };
+  const contrast = lum($('bgc').value) - lum($('fg').value);
+  if (contrast < .4) { warn.textContent = 'Warna barcode harus jauh lebih gelap dari latarnya, kalau tidak sulit dipindai.'; warn.hidden = false; }
+  else if (kind === 'c128' && text.length > 28) { warn.textContent = `${text.length} karakter terlalu lebar untuk barcode garis. Pakai link pendek atau QR Code.`; warn.hidden = false; }
+}
+function setCode(v, auto) {
+  if (auto && $('code').dataset.manual === '1') return;
+  if (!auto) delete $('code').dataset.manual;
+  if ($('code').value !== v) { $('code').value = v; draw(); }
+}
+async function pngBlob() {
+  const scale = kind === 'qr' ? Math.max(4, Math.round(1024 / model.w)) : Math.max(3, Math.round(1400 / model.w));
+  const svg = svgOf(model), H = +svg.match(/height="([\d.]+)"/)[1];
+  const c = document.createElement('canvas'); c.width = model.w * scale; c.height = Math.round(H * scale);
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+const fname = ext => (kind === 'qr' ? 'qr-' : 'barcode-') + ($('code').value.trim().replace(/^https?:\/\//, '').replace(/[^A-Za-z0-9]+/g, '-').slice(0, 40) || 'kode') + '.' + ext;
+function save(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('png').addEventListener('click', async () => { if (model) save(await pngBlob(), fname('png')); });
+$('svg').addEventListener('click', () => { if (model) save(new Blob([svgOf(model)], { type: 'image/svg+xml' }), fname('svg')); });
+$('cpimg').addEventListener('click', async () => {
+  if (!model) return;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]); toast('Gambar tersalin'); }
+  catch { toast('Browser ini belum bisa menyalin gambar, gunakan Unduh PNG'); }
+});
+$('seg').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  kind = b.dataset.k;
+  $('seg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  draw();
+});
+$('code').addEventListener('input', () => { $('code').dataset.manual = '1'; draw(); });
+['fg', 'bgc', 'ecl'].forEach(i => $(i).addEventListener('input', draw));
+
+// ---------- start
+renderHist(); draw();
+addEventListener('storage', e => { if (e.key === 'shortlink.hist') { hist = jget('shortlink.hist', []); renderHist(); } });
+window.SHORT = { SERVICES, code128, buildModel, svgOf, normalize, get model() { return model; }, setKind(k) { $('seg').querySelector(`[data-k=${k}]`).click(); } };
+})();
+</script>
+</body>
+</html>
