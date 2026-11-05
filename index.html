@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:#f4f4f7;--card:#fff;--fg:#17171c;--mut:#6c6c78;--line:#e4e4ea;--soft:#f0f0f4;--acc:#4338ca;--acc-fg:#fff;--ok:#0f8a5f;--ok-bg:#e3f6ee;--bad:#c92a2a;--tag:#eeedfb;--tag-fg:#4338ca;--sh:0 1px 2px rgba(20,20,40,.05),0 8px 24px rgba(20,20,40,.05)}
 @media (prefers-color-scheme:dark){:root{--bg:#111114;--card:#1b1b20;--fg:#f2f2f5;--mut:#9a9aa6;--line:#2d2d34;--soft:#26262c;--acc:#8b86f5;--acc-fg:#12121a;--ok:#4ed8a2;--ok-bg:#12352a;--bad:#ff8080;--tag:#2a2950;--tag-fg:#b5b2ff;--sh:none}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select{font:inherit;color:inherit}
@@ -163,29 +164,29 @@ async function withAlias(lengths, make) {
   try { return await make(''); } catch (e) { throw last || e; }
 }
 const SERVICES = [
-  { id: 'spoo', host: 'spoo.me', note: 'Langsung ke tujuan', run: url => withAlias([2, 3, 4], async alias => {
+  { id: 'spoo', host: 'spoo.me', direct: true, note: 'Langsung ke tujuan', run: url => withAlias([2, 3, 4], async alias => {
       const body = { long_url: url }; if (alias) body.alias = alias;
       const r = await fetch('https://spoo.me/api/v1/shorten', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body), signal: timed() });
       const j = await r.json().catch(() => ({}));
       const s = hostIs(j.short_url, 'spoo.me'); if (!s) throw new Error(j.error || 'Gagal'); return s;
     }) },
   { id: 'vgd', host: 'v.gd', note: 'Menampilkan halaman pratinjau dulu', run: url => withAlias([5, 6], a => viaEdge('vgd', url, a)) },
-  { id: 'isgd', host: 'is.gd', note: 'Langsung ke tujuan', run: url => withAlias([5, 6], a => viaEdge('isgd', url, a)) },
-  { id: 'dagd', host: 'da.gd', note: 'Langsung ke tujuan', run: async url => {
+  { id: 'dagd', host: 'da.gd', direct: true, note: 'Langsung ke tujuan', run: async url => {
       const r = await fetch('https://da.gd/s?url=' + encodeURIComponent(url), { signal: timed() });
       const s = hostIs(await r.text(), 'da.gd'); if (!s) throw new Error('Gagal'); return s;
     } },
-  { id: 'clck', host: 'clck.ru', note: 'Lewat cek keamanan Yandex', run: async url => {
+  { id: 'isgd', host: 'is.gd', note: 'Bisa meminta verifikasi manusia dulu', run: url => withAlias([5, 6], a => viaEdge('isgd', url, a)) },
+  { id: 'clck', host: 'clck.ru', direct: true, note: 'Lewat cek keamanan Yandex', run: async url => {
       const r = await fetch('https://clck.ru/--?url=' + encodeURIComponent(url), { signal: timed() });
       const s = hostIs(await r.text(), 'clck.ru'); if (!s) throw new Error('Gagal'); return s;
     } },
-  { id: 'amatu', host: 'amatu-id.github.io', note: 'Link sendiri, tanpa pihak ketiga', run: async url => {
+  { id: 'amatu', host: 'amatu-id.github.io', direct: true, note: 'Link sendiri, tanpa pihak ketiga', run: async url => {
       const r = await fetch(`${SB}/rest/v1/rpc/sl_create`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token(), p_url: url }), signal: timed() });
       const j = await r.json().catch(() => ({}));
       if (!j.code) throw new Error(j.error || 'Gagal');
       return `https://amatu-id.github.io/${j.code}`;
     } },
-  { id: 'tiny', host: 'tinyurl.com', note: 'Langsung ke tujuan', run: url => viaEdge('tinyurl', url) },
+  { id: 'tiny', host: 'tinyurl.com', note: 'Bisa meminta verifikasi manusia dulu', run: url => viaEdge('tinyurl', url) },
 ];
 const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
 
@@ -256,7 +257,9 @@ function render() {
   const bad = cur.ids.filter(i => cur.state[i] === 'fail');
   $('fail').hidden = !bad.length || !!busy;
   $('fail').innerHTML = bad.length ? `Tidak tersedia saat ini: ${bad.map(i => esc(SVC[i].host)).join(', ')}. <button type="button" id="retry">Coba lagi</button>` : '';
-  if (best && autoCode) setCode(best.s, true);
+  // A barcode should open without an extra page, so it prefers a link that goes straight through.
+  const forCode = list.find(x => SVC[x.id].direct) || best;
+  if (forCode && autoCode) setCode(forCode.s, true);
 }
 let autoCode = true;
 async function shorten(url, force) {
