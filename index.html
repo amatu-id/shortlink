@@ -194,8 +194,46 @@ const SVC = Object.fromEntries(SERVICES.map(s => [s.id, s]));
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 let prefs = { scheme: false, off: [], ...jget('shortlink.prefs', {}) };
 let hist = jget('shortlink.hist', []);
-const saveP = () => localStorage.setItem('shortlink.prefs', JSON.stringify(prefs));
-const saveH = () => localStorage.setItem('shortlink.hist', JSON.stringify(hist.slice(0, 60)));
+// Both keys sync to the account (/amatu.js). History merges as a union per URL with the copy any other device stored;
+// removals travel as tombstones (shortlink.del: url → time removed), so nothing either side added is ever lost.
+const JS = JSON.stringify;
+let baseP = JSON.parse(JS(prefs)), seenH = new Set(hist.map(h => h.url)), dels = jget('shortlink.del', {});
+function mergeDel(a, b) { const o = { ...a }; for (const k in b) if (!(o[k] >= b[k])) o[k] = b[k]; const cut = Date.now() - 90 * 864e5; for (const k in o) if (o[k] < cut) delete o[k]; return o; }
+function mergeHist(m, t, del) {
+  const M = new Map(m.map(h => [h.url, h])), T = new Map((t || []).map(h => [h.url, h])), out = [];
+  for (const url of new Set([...M.keys(), ...T.keys()])) {
+    const x = M.get(url), y = T.get(url);
+    const v = x && y ? { ...y, ...x, t: Math.max(x.t || 0, y.t || 0), links: { ...(y.links || {}), ...(x.links || {}) } } : x || y;
+    if (del[url] >= (v.t || 0)) continue;   // removed after it was last made
+    out.push(v);
+  }
+  return out.sort((a, c) => (c.t || 0) - (a.t || 0)).slice(0, 60);
+}
+function mergePrefs(b, m, t) {
+  const o = { ...m };
+  for (const k of new Set([...Object.keys(m), ...Object.keys(t)])) if (JS(m[k]) === JS(b[k]) && JS(t[k]) !== JS(b[k])) o[k] = t[k];
+  return o;
+}
+const saveP = () => {
+  const cur = jget('shortlink.prefs', null);
+  if (cur && JS(cur) !== JS(baseP)) prefs = mergePrefs(baseP, prefs, cur);
+  localStorage.setItem('shortlink.prefs', JS(prefs)); baseP = JSON.parse(JS(prefs));
+};
+// read the stored copy, fold it in; write back only when this tab holds something the stored copy lacks
+function syncHist(write) {
+  const now = Date.now(), mine = new Set(hist.map(h => h.url)), gone = {};
+  for (const u of seenH) if (!mine.has(u)) gone[u] = now;                  // removed here since last time
+  const curDel = jget('shortlink.del', {}), cur = jget('shortlink.hist', []);
+  for (const h of hist) if (dels[h.url] && dels[h.url] < (h.t || 0)) delete dels[h.url];
+  dels = mergeDel(mergeDel(dels, curDel), gone);
+  hist = mergeHist(hist, Array.isArray(cur) ? cur : [], dels);
+  seenH = new Set(hist.map(h => h.url));
+  if (!write && JS(hist) === JS(cur) && JS(dels) === JS(curDel)) return false;
+  if (JS(dels) !== JS(curDel)) localStorage.setItem('shortlink.del', JS(dels));
+  if (JS(hist) !== JS(cur)) localStorage.setItem('shortlink.hist', JS(hist));
+  return true;
+}
+const saveH = () => syncHist(true);
 
 // ---------- helpers
 const shown = s => prefs.scheme ? s : s.replace(/^https?:\/\//, '');
@@ -448,8 +486,23 @@ $('code').addEventListener('input', () => { $('code').dataset.manual = '1'; draw
 
 // ---------- start
 renderHist(); draw();
-addEventListener('storage', e => { if (e.key === 'shortlink.hist') { hist = jget('shortlink.hist', []); renderHist(); } });
-window.SHORT = { SERVICES, code128, buildModel, svgOf, normalize, get model() { return model; }, setKind(k) { $('seg').querySelector(`[data-k=${k}]`).click(); } };
+addEventListener('storage', e => {
+  if (e.key === 'shortlink.hist' || e.key === 'shortlink.del') {
+    const before = JS(hist);
+    syncHist(false);
+    if (JS(hist) !== before) renderHist();
+  }
+  if (e.key === 'shortlink.prefs') {
+    const t = { scheme: false, off: [], ...jget('shortlink.prefs', {}) }; if (JS(t) === JS(baseP)) return;
+    const mine = JS(prefs) !== JS(baseP);
+    prefs = mine ? mergePrefs(baseP, prefs, t) : t; baseP = t;
+    if (mine) saveP();
+    $('scheme').checked = prefs.scheme;
+    $('chips').querySelectorAll('[data-id]').forEach(b => b.setAttribute('aria-pressed', !prefs.off.includes(b.dataset.id)));
+    render(); renderHist();
+  }
+});
+window.SHORT = { SERVICES, code128, buildModel, svgOf, normalize, get model() { return model; }, get hist() { return hist; }, set hist(v) { hist = v; }, saveH, renderHist, setKind(k) { $('seg').querySelector(`[data-k=${k}]`).click(); } };
 })();
 </script>
 </body>
